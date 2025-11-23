@@ -1,6 +1,8 @@
 #pragma once
 
 #include "components/simple_scene.h"
+#include <vector>
+#include <vector>
 
 
 namespace tema
@@ -44,8 +46,30 @@ namespace tema
         void DrawGrid();
         void DrawTopBar();
         void DrawRect(const std::string &meshName, const glm::vec2 &pos, const glm::vec2 &size);
+        bool IsInside(const glm::vec2 &pos, const glm::vec2 &size, const glm::vec2 &p) const;
+        glm::vec2 ScreenToLogical(int mouseX, int mouseY) const;
+        void DrawGhost();
+        std::string MeshForTool(int val) const;
+        void MarkDirty();
+        void RecomputeValidity();
+        int CountPlacedBlocks() const;
 
      protected:
+        enum class Tool
+        {
+            None = 0,
+            Bumper = 1,
+            Cannon = 2,
+            Engine = 3,
+            Block = 4
+        };
+
+        void DrawBlock(Tool tool, const glm::vec2 &pos, float size);
+        std::vector<std::pair<int, int>> GetBlockCells(Tool tool, int row, int col) const;
+        bool CanPlaceBlock(Tool tool, int row, int col) const;
+        void PlaceBlock(Tool tool, int row, int col);
+        void RemoveBlockAt(int row, int col);
+
         struct EditorLayout
         {
             int rows = 9;
@@ -67,5 +91,28 @@ namespace tema
         } layout;
 
         glm::mat3 modelMatrix;
+
+        struct UIRegions
+        {
+            glm::vec2 slotPos[4];
+            glm::vec2 slotSize;
+            glm::vec2 startButtonPos;
+            glm::vec2 startButtonSize;
+        } ui;
+
+        Tool selectedTool = Tool::Block;
+        std::vector<int> gridCells;
+        int nextComponentId = 1;  // Unique ID for each component placed
+        std::vector<int> componentIds;  // Same size as gridCells, stores component ID
+
+        // Drag state
+        bool isDragging = false;
+        bool leftHeld = false;
+        Tool dragTool = Tool::None;
+        glm::vec2 cursorLogical = glm::vec2(0.0f);
+
+        // Validation state
+        bool vehicleValid = false;
+        bool dirtyValidity = true;
     };
 }   // namespace tema

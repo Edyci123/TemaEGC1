@@ -5,6 +5,7 @@
 #include "components/simple_scene.h"
 
 #include "tema/tema_vis2D.h"
+#include "tema/pong.h"
 
 
 #ifdef _WIN32
@@ -35,7 +36,8 @@ int main(int argc, char **argv)
     (void)Engine::Init(wp);
 
     // Create a new 3D world and start running it
-    World *world = new tema::TemaVis2D();
+    // World *world = new tema::TemaVis2D();  // Space ship editor
+    World *world = new tema::Pong();  // Pong game
 
     world->Init();
     world->Run();
