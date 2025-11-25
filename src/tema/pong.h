@@ -13,8 +13,7 @@ namespace tema
         ~Pong();
 
         void Init() override;
-
-     private:
+        void SetWindow(WindowObject* window);
         void FrameStart() override;
         void Update(float deltaTimeSeconds) override;
         void FrameEnd() override;
@@ -28,29 +27,19 @@ namespace tema
         void OnMouseScroll(int mouseX, int mouseY, int offsetX, int offsetY) override;
         void OnWindowResize(int width, int height) override;
 
+     private:
+
         void InitMeshes();
         void DrawCenterLine();
         void DrawScore();
         void DrawPaddle(float x, float y, float scaleX, float scaleY);
         void DrawBall(float x, float y);
-        void DrawBumper(float x, float y);
-        void DrawDigit(int digit, float x, float y, float w, float h, float thickness);
-        void ResetBall(int ballIndex, bool towardsLeft);
-        void ResetAllBalls();
+        void ResetBall();
         void CheckCollisions(float deltaTime);
-        bool CheckPaddleBallCollision(float paddleX, float paddleY, float paddleW, float paddleH,
+        bool CheckPaddleBallCollision(float deltaTime, float paddleX, float paddleY, float paddleW, float paddleH,
                                       float ballX, float ballY, float ballRadius,
                                       float ballVx, float ballVy,
                                       float &newVx, float &newVy);
-        void LaunchBallsFromCannons();
-
-        struct Ball
-        {
-            float x, y;
-            float vx, vy;
-            float speed;
-            bool active;
-        };
 
         // Game area
         float areaWidth;
@@ -73,23 +62,12 @@ namespace tema
         float paddle2AnimTimer;
         float paddleAnimDuration;
 
-        // Balls
-        std::vector<Ball> balls;
+        // Ball
+        float ballX, ballY;
+        float ballVx, ballVy;
+        float ballSpeed;
         float ballRadius;
         float ballBaseSpeed;
-
-        // Bumpers
-        bool showBumpers;
-        float bumperWidth;
-        float bumperHeight;
-        float bumper1X, bumper1Y;
-        float bumper2X, bumper2Y;
-        float speedIncreaseOnBumper;
-
-        // Cannons
-        bool useCannons;
-        int cannonCount;
-        std::vector<float> cannonPositions;  // Y positions
 
         // Score
         int scoreLeft;
@@ -100,10 +78,6 @@ namespace tema
 
         // Colors
         glm::vec3 colorWhite;
-        glm::vec3 colorRed;
-        glm::vec3 colorGreen;
-        glm::vec3 colorBlue;
-        glm::vec3 colorYellow;
     };
 }
 

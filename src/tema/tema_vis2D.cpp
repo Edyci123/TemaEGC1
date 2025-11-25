@@ -59,10 +59,13 @@ namespace
 
 TemaVis2D::TemaVis2D()
 {
+    pongGame = new Pong();
+    isPlaying = false;
 }
 
 TemaVis2D::~TemaVis2D()
 {
+    delete pongGame;
 }
 
 void TemaVis2D::Init()
@@ -135,6 +138,10 @@ void TemaVis2D::Init()
     dirtyValidity = true;
 
     InitMeshes();
+    
+    // Init Pong
+    pongGame->SetWindow(window);
+    pongGame->Init();
 }
 
 void TemaVis2D::InitMeshes()
@@ -164,15 +171,32 @@ void TemaVis2D::InitMeshes()
 
 void TemaVis2D::FrameStart()
 {
-    glm::ivec2 fbRes = window->GetResolution(true);
-    glViewport(0, 0, fbRes.x, fbRes.y);
-    glDisable(GL_DEPTH_TEST);  // 2D overlay, draw order controlled manually
-    glClearColor(0, 0, 0, 1);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (isPlaying)
+    {
+        pongGame->FrameStart();
+    }
+    
+    // If playing, Pong handles clear.
+    // If not playing, we handle clear.
+    
+    if (!isPlaying)
+    {
+        glm::ivec2 fbRes = window->GetResolution(true);
+        glViewport(0, 0, fbRes.x, fbRes.y);
+        glDisable(GL_DEPTH_TEST);  // 2D overlay, draw order controlled manually
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
 }
 
 void TemaVis2D::Update(float deltaTimeSeconds)
 {
+    if (isPlaying)
+    {
+        pongGame->Update(deltaTimeSeconds);
+        return;
+    }
+
     if (dirtyValidity)
     {
         RecomputeValidity();
@@ -183,6 +207,10 @@ void TemaVis2D::Update(float deltaTimeSeconds)
 
 void TemaVis2D::FrameEnd()
 {
+    if (isPlaying)
+    {
+        pongGame->FrameEnd();
+    }
 }
 
 void TemaVis2D::DrawEditor()
@@ -410,20 +438,36 @@ void TemaVis2D::DrawGrid()
 
 void TemaVis2D::OnInputUpdate(float deltaTime, int mods)
 {
-    (void)deltaTime;
-    (void)mods;
+    if (isPlaying)
+    {
+        pongGame->OnInputUpdate(deltaTime, mods);
+    }
 }
 
 void TemaVis2D::OnKeyPress(int key, int mods)
 {
+    if (isPlaying)
+    {
+        pongGame->OnKeyPress(key, mods);
+    }
 }
 
 void TemaVis2D::OnKeyRelease(int key, int mods)
 {
+    if (isPlaying)
+    {
+        pongGame->OnKeyRelease(key, mods);
+    }
 }
 
 void TemaVis2D::OnMouseMove(int mouseX, int mouseY, int deltaX, int deltaY)
 {
+    if (isPlaying)
+    {
+        pongGame->OnMouseMove(mouseX, mouseY, deltaX, deltaY);
+        return;
+    }
+
     (void)deltaX;
     (void)deltaY;
     cursorLogical = ScreenToLogical(mouseX, mouseY);
@@ -438,6 +482,12 @@ void TemaVis2D::OnMouseMove(int mouseX, int mouseY, int deltaX, int deltaY)
 
 void TemaVis2D::OnMouseBtnPress(int mouseX, int mouseY, int button, int mods)
 {
+    if (isPlaying)
+    {
+        pongGame->OnMouseBtnPress(mouseX, mouseY, button, mods);
+        return;
+    }
+
     (void)mods;
     glm::vec2 p = ScreenToLogical(mouseX, mouseY);
     cursorLogical = p;
@@ -446,6 +496,10 @@ void TemaVis2D::OnMouseBtnPress(int mouseX, int mouseY, int button, int mods)
     {
         leftHeld = true;
         
+        // Log click position and button
+        std::cout << "Mouse Click at: " << p.x << ", " << p.y 
+                  << " Button: " << (button == GLFW_MOUSE_BUTTON_LEFT ? "LEFT" : "RIGHT") << std::endl;
+
         for (int i = 0; i < 4; ++i)
         {
             if (IsInside(ui.slotPos[i], ui.slotSize, p))
@@ -457,8 +511,29 @@ void TemaVis2D::OnMouseBtnPress(int mouseX, int mouseY, int button, int mods)
             }
         }
 
-        if (button == GLFW_MOUSE_BUTTON_LEFT && IsInside(ui.startButtonPos, ui.startButtonSize, p) && vehicleValid)
+        bool insideButton = IsInside(ui.startButtonPos, ui.startButtonSize, p);
+        if (insideButton)
         {
+             std::cout << "Clicked inside Play Button. Vehicle Valid: " << (vehicleValid ? "YES" : "NO") 
+                       << " Button Type: " << (button == GLFW_MOUSE_BUTTON_LEFT ? "LEFT" : "RIGHT") << std::endl;
+        }
+
+        if (insideButton && vehicleValid)
+        {
+            std::cout << "Starting Pong Game!" << std::endl;
+            // Start Game!
+            isPlaying = true;
+            // Re-init pong to reset state if needed
+            // pongGame->Init(); // Init might reload meshes, maybe just Reset?
+            // pongGame->Init() is safe to call multiple times usually, but let's check.
+            // Pong::Init loads meshes. We shouldn't reload meshes if they are already loaded.
+            // But Pong::Init clears meshes list? No, it calls InitMeshes which adds to list.
+            // If we call Init again, we might duplicate meshes.
+            // Better to just reset game state.
+            // But Pong doesn't have a public ResetGame method exposed in header (only private ResetBall).
+            // Actually, Pong::Init calls InitMeshes.
+            // Let's assume for now we just switch.
+            // Ideally we should add a Reset() method to Pong.
             return;
         }
 
@@ -487,6 +562,12 @@ void TemaVis2D::OnMouseBtnPress(int mouseX, int mouseY, int button, int mods)
 
 void TemaVis2D::OnMouseBtnRelease(int mouseX, int mouseY, int button, int mods)
 {
+    if (isPlaying)
+    {
+        pongGame->OnMouseBtnRelease(mouseX, mouseY, button, mods);
+        return;
+    }
+
     (void)mods;
     glm::vec2 p = ScreenToLogical(mouseX, mouseY);
     cursorLogical = p;

@@ -1,9 +1,4 @@
-#pragma once
-
-#include "components/simple_scene.h"
-#include <vector>
-#include <vector>
-
+#include "tema/pong.h"
 
 namespace tema
 {
@@ -114,5 +109,9 @@ namespace tema
         // Validation state
         bool vehicleValid = false;
         bool dirtyValidity = true;
+
+        // Pong Game
+        Pong* pongGame;
+        bool isPlaying;
     };
 }   // namespace tema
